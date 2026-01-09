@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
 
+/**
+ * @property string $subtotal
+ * @property string $tax_rate
+ * @property string $tax_amount
+ * @property string $total
+ * @property \Carbon\Carbon $valid_until
+ */
 class Proposal extends Model
 {
     use HasFactory;
@@ -71,8 +78,8 @@ class Proposal extends Model
     public function calculateTotals(): void
     {
         $this->subtotal = $this->lineItems->sum('total');
-        $this->tax_amount = (float) ($this->subtotal * ($this->tax_rate / 100));
-        $this->total = (float) ($this->subtotal + $this->tax_amount);
+        $this->tax_amount = (string) round($this->subtotal * ($this->tax_rate / 100), 2);
+        $this->total = (string) ($this->subtotal + $this->tax_amount);
         $this->save();
     }
 

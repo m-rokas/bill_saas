@@ -13,6 +13,10 @@ use Carbon\Carbon;
  * @property Carbon $issue_date
  * @property Carbon $due_date
  * @property Carbon|null $paid_at
+ * @property string $subtotal
+ * @property string $tax_rate
+ * @property string $tax_amount
+ * @property string $total
  */
 class Invoice extends Model
 {
@@ -80,8 +84,8 @@ class Invoice extends Model
     public function calculateTotals(): void
     {
         $this->subtotal = $this->lineItems->sum('total');
-        $this->tax_amount = (float) ($this->subtotal * ($this->tax_rate / 100));
-        $this->total = (float) ($this->subtotal + $this->tax_amount);
+        $this->tax_amount = (string) round($this->subtotal * ($this->tax_rate / 100), 2);
+        $this->total = (string) ($this->subtotal + $this->tax_amount);
         $this->save();
     }
 
