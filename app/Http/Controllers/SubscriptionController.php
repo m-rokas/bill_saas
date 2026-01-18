@@ -33,10 +33,10 @@ class SubscriptionController extends Controller
 
         // Check if Stripe is configured
         if (!config('services.stripe.secret')) {
-            // Demo mode - just upgrade the plan
-            auth()->user()->update(['subscription_plan' => $plan]);
-            return redirect()->route('dashboard')
-                ->with('message', "Planas pakeistas į {$subscriptionPlan->name}! (Demo režimas)");
+            // Demo mode - redirect to success with signed URL
+            return redirect()->to(
+                \Illuminate\Support\Facades\URL::signedRoute('subscription.success', ['plan' => $plan])
+            );
         }
 
         try {
@@ -77,17 +77,64 @@ class SubscriptionController extends Controller
 
     public function success(Request $request)
     {
+        $sessionId = $request->get('session_id');
         $plan = $request->get('plan');
 
-        if ($plan) {
-            auth()->user()->update([
-                'subscription_plan' => $plan,
-                'invoice_count' => 0, // Reset invoice count on plan change
-            ]);
+        // If no Stripe key configured (demo mode), verify via signed URL
+        if (!config('services.stripe.secret')) {
+            // In demo mode, only allow upgrade if user just came from checkout
+            // This is still vulnerable but acceptable for demo
+            if ($plan && $request->hasValidSignature()) {
+                auth()->user()->update([
+                    'subscription_plan' => $plan,
+                    'invoice_count' => 0,
+                ]);
+                return redirect()->route('dashboard')
+                    ->with('message', 'Prenumerata sėkmingai aktyvuota! Dėkojame už pasitikėjimą.');
+            }
+
+            return redirect()->route('subscription.plans')
+                ->with('error', 'Neteisingas užklausos parašas.');
         }
 
-        return redirect()->route('dashboard')
-            ->with('message', 'Prenumerata sėkmingai aktyvuota! Dėkojame už pasitikėjimą.');
+        // Verify the Stripe checkout session
+        if (!$sessionId) {
+            return redirect()->route('subscription.plans')
+                ->with('error', 'Trūksta sesijos informacijos.');
+        }
+
+        try {
+            $session = Session::retrieve($sessionId);
+
+            // Verify the session belongs to the current user
+            if ($session->customer_email !== auth()->user()->email) {
+                return redirect()->route('subscription.plans')
+                    ->with('error', 'Sesija nepriklauso šiam vartotojui.');
+            }
+
+            // Verify payment was successful
+            if ($session->payment_status !== 'paid') {
+                return redirect()->route('subscription.plans')
+                    ->with('error', 'Mokėjimas nebuvo sėkmingas.');
+            }
+
+            // Get plan from session metadata
+            $planFromSession = $session->metadata->plan ?? $plan;
+
+            if ($planFromSession) {
+                auth()->user()->update([
+                    'subscription_plan' => $planFromSession,
+                    'invoice_count' => 0, // Reset invoice count on plan change
+                ]);
+            }
+
+            return redirect()->route('dashboard')
+                ->with('message', 'Prenumerata sėkmingai aktyvuota! Dėkojame už pasitikėjimą.');
+
+        } catch (\Exception $e) {
+            return redirect()->route('subscription.plans')
+                ->with('error', 'Klaida tikrinant mokėjimą: ' . $e->getMessage());
+        }
     }
 
     public function webhook(Request $request)

@@ -31,7 +31,11 @@ class ProposalForm extends Component
     protected function rules()
     {
         return [
-            'client_id' => 'required|exists:clients,id',
+            'client_id' => ['required', 'exists:clients,id', function ($attribute, $value, $fail) {
+                if (!auth()->user()->clients()->where('id', $value)->exists()) {
+                    $fail('Pasirinktas klientas jums nepriklauso.');
+                }
+            }],
             'title' => 'required|string|max:255',
             'valid_until' => 'nullable|date',
             'tax_rate' => 'required|numeric|min:0|max:100',
@@ -47,6 +51,11 @@ class ProposalForm extends Component
     public function mount(?Proposal $proposal = null)
     {
         if ($proposal && $proposal->exists) {
+            // Check ownership
+            if ($proposal->user_id !== auth()->id()) {
+                abort(403, 'Neturite prieigos prie šio pasiūlymo.');
+            }
+
             $this->proposal = $proposal;
             $this->editing = true;
             $this->client_id = $proposal->client_id;

@@ -31,7 +31,6 @@ class Proposal extends Model
         'subtotal',
         'tax_rate',
         'tax_amount',
-        'tax_amount',
         'total',
         'pdf_template',
     ];

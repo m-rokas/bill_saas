@@ -22,6 +22,11 @@ class InvoiceShow extends Component
 
     public function mount(Invoice $invoice)
     {
+        // Check ownership
+        if ($invoice->user_id !== auth()->id()) {
+            abort(403, 'Neturite prieigos prie šios sąskaitos.');
+        }
+
         $this->invoice = $invoice->load(['client', 'lineItems']);
         $this->selectedTemplate = $invoice->pdf_template ?? 'modern';
     }

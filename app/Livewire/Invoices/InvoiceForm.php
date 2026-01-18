@@ -31,7 +31,11 @@ class InvoiceForm extends Component
     protected function rules()
     {
         return [
-            'client_id' => 'required|exists:clients,id',
+            'client_id' => ['required', 'exists:clients,id', function ($attribute, $value, $fail) {
+                if (!auth()->user()->clients()->where('id', $value)->exists()) {
+                    $fail('Pasirinktas klientas jums nepriklauso.');
+                }
+            }],
             'issue_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:issue_date',
             'tax_rate' => 'required|numeric|min:0|max:100',
@@ -47,6 +51,11 @@ class InvoiceForm extends Component
     public function mount(?Invoice $invoice = null)
     {
         if ($invoice && $invoice->exists) {
+            // Check ownership
+            if ($invoice->user_id !== auth()->id()) {
+                abort(403, 'Neturite prieigos prie šios sąskaitos.');
+            }
+
             $this->invoice = $invoice;
             $this->editing = true;
             $this->client_id = $invoice->client_id;

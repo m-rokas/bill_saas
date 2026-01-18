@@ -43,6 +43,11 @@ class ClientForm extends Component
     public function mount(?Client $client = null)
     {
         if ($client && $client->exists) {
+            // Check ownership
+            if ($client->user_id !== auth()->id()) {
+                abort(403, 'Neturite prieigos prie šio kliento.');
+            }
+
             $this->client = $client;
             $this->editing = true;
             $this->name = $client->name;

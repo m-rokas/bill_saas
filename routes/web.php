@@ -31,13 +31,37 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
+
+    // Password Reset
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
+// Email Verification Routes
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', function () {
+        return view('auth.verify-email');
+    })->name('verification.notice');
+
+    Route::get('/email/verify/{id}/{hash}', function (\Illuminate\Foundation\Auth\EmailVerificationRequest $request) {
+        $request->fulfill();
+        return redirect()->route('dashboard')->with('message', 'El. paštas sėkmingai patvirtintas!');
+    })->middleware('signed')->name('verification.verify');
+
+    Route::post('/email/verification-notification', function (\Illuminate\Http\Request $request) {
+        $request->user()->sendEmailVerificationNotification();
+        return back()->with('message', 'Patvirtinimo nuoroda išsiųsta!');
+    })->middleware('throttle:6,1')->name('verification.send');
+});
+
 // Client Portal (public)
 Route::get('/portal/invoice/{uuid}', [PortalController::class, 'showInvoice'])->name('portal.invoice');
 Route::get('/portal/invoice/{uuid}/pdf', [PortalController::class, 'downloadPdf'])->name('portal.invoice.pdf');
+Route::get('/portal/proposal/{uuid}', [PortalController::class, 'showProposal'])->name('portal.proposal');
 Route::get('/portal/proposal/{uuid}/pdf', [PortalController::class, 'downloadProposalPdf'])->name('portal.proposal.pdf');
 
 // Public Pages

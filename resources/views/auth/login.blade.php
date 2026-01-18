@@ -60,6 +60,9 @@
                             class="w-4 h-4 rounded border-slate-600 bg-slate-700 text-violet-500 focus:ring-violet-500">
                         <span class="ml-2 text-sm text-slate-400">Prisiminti mane</span>
                     </label>
+                    <a href="{{ route('password.request') }}" class="text-sm text-violet-400 hover:text-violet-300">
+                        Pamiršau slaptažodį
+                    </a>
                 </div>
 
                 <button type="submit" class="w-full btn-gradient px-6 py-3 rounded-xl text-white font-medium"

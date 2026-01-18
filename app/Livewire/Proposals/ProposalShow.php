@@ -16,6 +16,11 @@ class ProposalShow extends Component
 
     public function mount(Proposal $proposal)
     {
+        // Check ownership
+        if ($proposal->user_id !== auth()->id()) {
+            abort(403, 'Neturite prieigos prie šio pasiūlymo.');
+        }
+
         $this->proposal = $proposal->load(['client', 'lineItems']);
     }
 
